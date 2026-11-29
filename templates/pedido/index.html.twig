@@ -1,0 +1,73 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Mini-ERP Pedidos{% endblock %}
+
+{% block body %}
+    <div style="max-width: 800px; margin: 40px auto; font-family: sans-serif;">
+        <h1>Panel interno ERP — Gestión de Pedidos</h1>
+
+        <div style="margin-bottom: 20px; display: flex; gap: 10px;">
+            <button onclick="crearPedidoDemo()" style="padding: 10px 15px; cursor: pointer;">
+                + Simular pedido de Marketplace
+            </button>
+            <button onclick="facturarTodos()" style="padding: 10px 15px; background: #198754; color: white; border: none; cursor: pointer;">
+                Facturar pendientes (AJAX)
+            </button>
+        </div>
+
+        <table border="1" cellpadding="10" cellspacing="0" style="width: 100%; border-collapse: collapse;">
+            <thead>
+            <tr style="background: #f4f4f4;">
+                <th>ID</th>
+                <th>Referencia</th>
+                <th>Cliente</th>
+                <th>Total</th>
+                <th>Estado</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for pedido in pedidos %}
+                <tr>
+                    <td>#{{ pedido.id }}</td>
+                    <td>{{ pedido.referencia }}</td>
+                    <td>{{ pedido.cliente.nombre }}</td>
+                    <td>{{ pedido.total }} €</td>
+                    <td>
+                        <strong style="color: {{ pedido.estado == 'facturado' ? 'green' : 'orange' }};">
+                            {{ pedido.estado|upper }}
+                        </strong>
+                    </td>
+                </tr>
+            {% else %}
+                <tr>
+                    <td colspan="5">No hay pedidos todavía. Pulsa "Simular pedido de Marketplace".</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+        async function crearPedidoDemo() {
+            const ref = 'MKT-' + Math.floor(1000 + Math.random() * 9000);
+            const res = await fetch('/api/pedidos', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    referencia: ref,
+                    cliente: 'Cliente Leroy Merlin',
+                    email: 'comprador@ejemplo.es',
+                    total: (Math.random() * 300 + 80).toFixed(2)
+                })
+            });
+            if (res.ok) location.reload();
+        }
+
+        async function facturarTodos() {
+            const res = await fetch('/api/pedidos/facturar', { method: 'POST' });
+            const data = await res.json();
+            alert(`Se han facturado ${data.facturados} pedidos.`);
+            location.reload();
+        }
+    </script>
+{% endblock %}
