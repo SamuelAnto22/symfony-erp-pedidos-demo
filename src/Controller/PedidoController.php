@@ -17,7 +17,7 @@ class PedidoController extends AbstractController
     public function index(PedidoRepository $pedidoRepo): Response
     {
         return $this->render('pedido/index.html.twig', [
-            'pedidos' => $pedidoRepo->findBy([], ['id' => 'DESC']),
+            'pedidos' => $pedidoRepo->findAllConCliente(),
         ]);
     }
 

@@ -40,4 +40,17 @@ class PedidoRepository extends ServiceEntityRepository
 //            ->getOneOrNullResult()
 //        ;
 //    }
+    /**
+     * Trae todos los pedidos junto con sus clientes en una sola consulta (evita N+1).
+     * @return Pedido[]
+     */
+    public function findAllConCliente(): array
+    {
+        return $this->createQueryBuilder('p')
+            ->innerJoin('p.cliente', 'c')
+            ->addSelect('c')
+            ->orderBy('p.id', 'DESC')
+            ->getQuery()
+            ->getResult();
+    }
 }
