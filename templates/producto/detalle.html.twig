@@ -1,0 +1,112 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Detalle de Producto {{ producto.sku }} — Mini-ERP{% endblock %}
+
+{% block page_header %}
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <div class="flex items-center gap-2 mb-1">
+                <a href="{{ path('app_productos') }}" class="text-xs font-medium text-brand-600 hover:underline">&larr; Volver a Productos</a>
+                <span class="text-base-300 dark:text-base-600">•</span>
+                <span class="font-mono text-xs text-base-500">SKU: {{ producto.sku }}</span>
+            </div>
+            <h1 class="font-display text-2xl font-semibold text-base-700 dark:text-base-200">{{ producto.nombre }}</h1>
+            <p class="text-sm text-base-500 dark:text-base-400 mt-0.5">Estado: {{ producto.activo ? 'Activo en Catálogo' : 'Archivado / Descontinuado' }}</p>
+        </div>
+        <div class="flex items-center gap-3">
+            <div class="text-right bg-surface-1 dark:bg-surfaceDark-1 px-4 py-3 rounded-xl border border-base-200 dark:border-base-700">
+                <span class="block text-xs uppercase tracking-wider text-base-400">Precio Unitario</span>
+                <span class="font-mono text-xl font-semibold text-base-700 dark:text-base-200">{{ producto.precioUnitario|number_format(2, ',', '.') }} €</span>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block body %}
+    <div class="space-y-6">
+        <!-- Main Product Card & Image -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="bg-surface-1 dark:bg-surfaceDark-1 p-6 rounded-xl border border-base-200 dark:border-base-700 shadow-sm flex flex-col items-center justify-center text-center">
+                {% if producto.imagenUrl %}
+                    <img src="{{ producto.imagenUrl }}" alt="{{ producto.nombre }}" class="w-48 h-48 object-cover rounded-lg shadow-md mb-4 border border-base-200 dark:border-base-700">
+                {% else %}
+                    <div class="w-48 h-48 bg-base-100 dark:bg-surfaceDark-2 rounded-lg flex items-center justify-center text-base-400 mb-4 border border-base-200 dark:border-base-700">
+                        <svg class="w-16 h-16 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                    </div>
+                {% endif %}
+                <span class="font-mono text-xs font-semibold px-2.5 py-1 rounded bg-brand-50 text-brand-700 dark:bg-brand-900/30 dark:text-brand-300">SKU: {{ producto.sku }}</span>
+            </div>
+
+            <div class="md:col-span-2 bg-surface-1 dark:bg-surfaceDark-1 p-6 rounded-xl border border-base-200 dark:border-base-700 shadow-sm space-y-4">
+                <h2 class="font-display text-lg font-semibold text-base-700 dark:text-base-200">Inventario y Métricas</h2>
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="p-4 rounded-lg bg-base-50 dark:bg-surfaceDark-2 border border-base-200 dark:border-base-700">
+                        <span class="block text-xs uppercase text-base-500">Stock Actual</span>
+                        <span class="font-mono text-2xl font-bold {{ producto.stockActual <= producto.stockMinimo ? 'text-red-600 dark:text-red-400' : 'text-emerald-600 dark:text-emerald-400' }}">{{ producto.stockActual }} uds</span>
+                    </div>
+                    <div class="p-4 rounded-lg bg-base-50 dark:bg-surfaceDark-2 border border-base-200 dark:border-base-700">
+                        <span class="block text-xs uppercase text-base-500">Stock Mínimo (Alerta)</span>
+                        <span class="font-mono text-2xl font-bold text-base-700 dark:text-base-200">{{ producto.stockMinimo }} uds</span>
+                    </div>
+                </div>
+
+                <div class="pt-4 border-t border-base-200 dark:border-base-700 flex items-center justify-between">
+                    <div>
+                        <span class="text-xs text-base-500 block">Total de unidades vendidas en pedidos:</span>
+                        <span class="font-mono font-semibold text-base-700 dark:text-base-200">
+                            {% set totalVendido = 0 %}
+                            {% for linea in producto.lineasPedido %}
+                                {% set totalVendido = totalVendido + linea.cantidad %}
+                            {% endfor %}
+                            {{ totalVendido }} unidades
+                        </span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="openProductoModal({{ producto.id }}, '{{ producto.sku|e('js') }}', '{{ producto.nombre|e('js') }}', '{{ producto.precioUnitario }}', {{ producto.stockActual }}, {{ producto.stockMinimo }}, '{{ producto.imagenUrl|default('')|e('js') }}')" class="px-4 py-2 text-sm font-medium text-white bg-brand-600 hover:bg-brand-700 rounded-lg transition-colors">Editar Producto</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Historial de Pedidos que incluyen este producto -->
+        <div class="bg-surface-1 dark:bg-surfaceDark-1 rounded-xl border border-base-200 dark:border-base-700 shadow-sm overflow-hidden">
+            <div class="px-6 py-4 border-b border-base-200 dark:border-base-700">
+                <h3 class="font-display text-lg font-semibold text-base-700 dark:text-base-200">Historial de Ventas (Pedidos Asociados)</h3>
+                <p class="text-xs text-base-500">Pedidos donde se ha incluido este mueble.</p>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm" role="grid">
+                    <thead class="bg-base-100 dark:bg-surfaceDark-2 border-b border-base-200 dark:border-base-700">
+                        <tr>
+                            <th scope="col" class="px-6 py-3 text-left font-medium text-base-500 uppercase tracking-wider text-xs">Referencia Pedido</th>
+                            <th scope="col" class="px-6 py-3 text-left font-medium text-base-500 uppercase tracking-wider text-xs">Cliente</th>
+                            <th scope="col" class="px-6 py-3 text-center font-medium text-base-500 uppercase tracking-wider text-xs">Cantidad</th>
+                            <th scope="col" class="px-6 py-3 text-right font-medium text-base-500 uppercase tracking-wider text-xs">Precio Unitario</th>
+                            <th scope="col" class="px-6 py-3 text-left font-medium text-base-500 uppercase tracking-wider text-xs">Estado</th>
+                            <th scope="col" class="px-6 py-3 text-right font-medium text-base-500 uppercase tracking-wider text-xs">Fecha</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-base-200 dark:divide-base-700">
+                        {% for linea in producto.lineasPedido %}
+                            {% set pedido = linea.pedido %}
+                            <tr class="bg-surface-1 dark:bg-surfaceDark-1 hover:bg-base-100 dark:hover:bg-surfaceDark-2 transition-colors cursor-pointer" onclick="window.location='{{ path('app_pedido_detalle', {id: pedido.id}) }}'">
+                                <td class="px-6 py-4 font-mono font-medium text-brand-600 dark:text-brand-400">{{ pedido.referencia }}</td>
+                                <td class="px-6 py-4 text-base-700 dark:text-base-200">{{ pedido.cliente ? pedido.cliente.nombre : 'N/D' }}</td>
+                                <td class="px-6 py-4 text-center font-mono">{{ linea.cantidad }}</td>
+                                <td class="px-6 py-4 font-mono tabular-nums text-right">{{ linea.precioUnitario|number_format(2, ',', '.') }} €</td>
+                                <td class="px-6 py-4">
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-base-100 dark:bg-surfaceDark-3 text-base-700 dark:text-base-300 uppercase">{{ pedido.estado }}</span>
+                                </td>
+                                <td class="px-6 py-4 text-xs font-mono text-right text-base-500 whitespace-nowrap">{{ pedido.fechaCreacion ? pedido.fechaCreacion|date('d/m/Y H:i') : '-' }}</td>
+                            </tr>
+                        {% else %}
+                            <tr>
+                                <td colspan="6" class="px-6 py-12 text-center text-base-500">Este producto no ha sido incluido en ningún pedido todavía.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+{% endblock %}

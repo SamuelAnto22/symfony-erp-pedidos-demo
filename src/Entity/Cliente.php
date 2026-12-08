@@ -21,6 +21,15 @@ class Cliente
     #[ORM\Column(length: 150)]
     private ?string $email = null;
 
+    #[ORM\Column(length: 20, nullable: true)]
+    private ?string $telefono = null;
+
+    #[ORM\Column(length: 20, nullable: true)]
+    private ?string $nifCif = null;
+
+    #[ORM\Column(type: 'boolean')]
+    private bool $activo = true;
+
     /**
      * @var Collection<int, Pedido>
      */
@@ -57,6 +66,42 @@ class Cliente
     public function setEmail(string $email): static
     {
         $this->email = $email;
+
+        return $this;
+    }
+
+    public function getTelefono(): ?string
+    {
+        return $this->telefono;
+    }
+
+    public function setTelefono(?string $telefono): static
+    {
+        $this->telefono = $telefono;
+
+        return $this;
+    }
+
+    public function getNifCif(): ?string
+    {
+        return $this->nifCif;
+    }
+
+    public function setNifCif(?string $nifCif): static
+    {
+        $this->nifCif = $nifCif;
+
+        return $this;
+    }
+
+    public function isActivo(): bool
+    {
+        return $this->activo;
+    }
+
+    public function setActivo(bool $activo): static
+    {
+        $this->activo = $activo;
 
         return $this;
     }

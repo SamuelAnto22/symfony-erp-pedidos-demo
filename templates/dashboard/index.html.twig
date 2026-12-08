@@ -1,0 +1,254 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Dashboard — Mini-ERP{% endblock %}
+
+{% block page_header %}
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <h1 class="font-display text-2xl font-semibold text-base-700 dark:text-base-200">Panel General (Dashboard)</h1>
+            <p class="text-sm text-base-500 dark:text-base-400 mt-1">Resumen ejecutivo de operaciones, ventas y estado de inventario.</p>
+        </div>
+        <div>
+            <button type="button" onclick="simularCompraWebhook()" class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-sm transition-colors">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                <span>⚡ Simular Compra Web/Marketplace</span>
+            </button>
+        </div>
+    </div>
+{% endblock %}
+
+{% block body %}
+    <div class="space-y-6 sm:space-y-8">
+        <!-- 4 KPI Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+            <!-- Facturación del mes -->
+            <div class="bg-surface-1 dark:bg-surfaceDark-1 p-6 rounded-xl border border-base-200 dark:border-base-700 shadow-sm">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-medium uppercase tracking-wider text-base-500 dark:text-base-400">Facturación Total</span>
+                    <span class="p-2 rounded-lg bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    </span>
+                </div>
+                <div class="mt-4 flex items-baseline justify-between">
+                    <span class="font-mono text-2xl font-semibold text-base-700 dark:text-base-200 tabular-nums">{{ totalFacturado|number_format(2, ',', '.') }} €</span>
+                    <span class="text-xs font-medium text-emerald-600 dark:text-emerald-400">+12.4% vs mes ant.</span>
+                </div>
+            </div>
+
+            <!-- Pedidos pendientes -->
+            <div class="bg-surface-1 dark:bg-surfaceDark-1 p-6 rounded-xl border border-base-200 dark:border-base-700 shadow-sm">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-medium uppercase tracking-wider text-base-500 dark:text-base-400">Pedidos Pendientes</span>
+                    <span class="p-2 rounded-lg bg-amber-50 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    </span>
+                </div>
+                <div class="mt-4 flex items-baseline justify-between">
+                    <span class="font-mono text-2xl font-semibold text-base-700 dark:text-base-200 tabular-nums">{{ pendientesCount }}</span>
+                    <a href="{{ path('app_pedidos') }}" class="text-xs font-medium text-brand-600 hover:text-brand-700 dark:text-brand-400">Ver pendientes &rarr;</a>
+                </div>
+            </div>
+
+            <!-- Alertas de stock bajo -->
+            <div class="bg-surface-1 dark:bg-surfaceDark-1 p-6 rounded-xl border border-base-200 dark:border-base-700 shadow-sm">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-medium uppercase tracking-wider text-base-500 dark:text-base-400">Stock Crítico / Bajo</span>
+                    <span class="p-2 rounded-lg bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                    </span>
+                </div>
+                <div class="mt-4 flex items-baseline justify-between">
+                    <span class="font-mono text-2xl font-semibold text-base-700 dark:text-base-200 tabular-nums">{{ stockBajoCount }}</span>
+                    {% if stockBajoCount > 0 %}
+                        <span class="text-xs font-medium text-red-600 dark:text-red-400">Atención requerida</span>
+                    {% else %}
+                        <span class="text-xs font-medium text-emerald-600 dark:text-emerald-400">Stock saludable</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Ticket medio -->
+            <div class="bg-surface-1 dark:bg-surfaceDark-1 p-6 rounded-xl border border-base-200 dark:border-base-700 shadow-sm">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-medium uppercase tracking-wider text-base-500 dark:text-base-400">Ticket Medio</span>
+                    <span class="p-2 rounded-lg bg-brand-50 dark:bg-brand-900/30 text-brand-600 dark:text-brand-400">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+                    </span>
+                </div>
+                <div class="mt-4 flex items-baseline justify-between">
+                    <span class="font-mono text-2xl font-semibold text-base-700 dark:text-base-200 tabular-nums">{{ ticketMedio|number_format(2, ',', '.') }} €</span>
+                    <span class="text-xs font-medium text-base-500">Promedio global</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Alertas de Stock Bajo Detalle (si las hay) -->
+        {% if stockBajo is not empty %}
+            <div class="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-xl p-4 sm:p-6">
+                <div class="flex items-center gap-3">
+                    <svg class="w-6 h-6 text-amber-600 dark:text-amber-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                    <div>
+                        <h2 class="text-sm font-semibold text-amber-800 dark:text-amber-200">Productos con stock bajo o crítico</h2>
+                        <p class="text-xs text-amber-700 dark:text-amber-300 mt-0.5">Los siguientes productos están igual o por debajo de su stock mínimo establecido.</p>
+                    </div>
+                </div>
+                <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    {% for prod in stockBajo %}
+                        <div class="bg-surface-1 dark:bg-surfaceDark-1 p-3 rounded-lg border border-amber-200 dark:border-amber-800 flex items-center justify-between">
+                            <div>
+                                <span class="font-mono text-xs text-base-500">{{ prod.sku }}</span>
+                                <p class="text-sm font-medium text-base-700 dark:text-base-200">{{ prod.nombre }}</p>
+                            </div>
+                            <div class="text-right">
+                                <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-200">Stock: {{ prod.stockActual }}</span>
+                                <span class="block text-[10px] text-base-400 mt-0.5">Mín: {{ prod.stockMinimo }}</span>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        {% endif %}
+
+        <!-- Recent Orders Table -->
+        <div class="bg-surface-1 dark:bg-surfaceDark-1 rounded-xl border border-base-200 dark:border-base-700 shadow-sm overflow-hidden">
+            <div class="px-6 py-4 border-b border-base-200 dark:border-base-700 flex items-center justify-between">
+                <div>
+                    <h2 class="font-display text-lg font-semibold text-base-700 dark:text-base-200">Últimos Pedidos Registrados</h2>
+                    <p class="text-xs text-base-500 dark:text-base-400">Actividad reciente en canales web, Amazon, Miravia y PC Componentes.</p>
+                </div>
+                <a href="{{ path('app_pedidos') }}" class="inline-flex items-center gap-1 text-sm font-medium text-brand-600 hover:text-brand-700 dark:text-brand-400">
+                    Ver todos
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                </a>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm" role="grid">
+                    <thead class="bg-base-100 dark:bg-surfaceDark-2 border-b border-base-200 dark:border-base-700">
+                        <tr>
+                            <th scope="col" class="px-6 py-3 text-left font-medium text-base-500 dark:text-base-400 uppercase tracking-wider text-xs">Referencia</th>
+                            <th scope="col" class="px-6 py-3 text-left font-medium text-base-500 dark:text-base-400 uppercase tracking-wider text-xs">Canal</th>
+                            <th scope="col" class="px-6 py-3 text-left font-medium text-base-500 dark:text-base-400 uppercase tracking-wider text-xs">Cliente</th>
+                            <th scope="col" class="px-6 py-3 text-right font-medium text-base-500 dark:text-base-400 uppercase tracking-wider text-xs">Total</th>
+                            <th scope="col" class="px-6 py-3 text-left font-medium text-base-500 dark:text-base-400 uppercase tracking-wider text-xs">Estado</th>
+                            <th scope="col" class="px-6 py-3 text-left font-medium text-base-500 dark:text-base-400 uppercase tracking-wider text-xs">Fecha</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-base-200 dark:divide-base-700">
+                        {% for pedido in pedidos %}
+                            <tr class="bg-surface-1 dark:bg-surfaceDark-1 hover:bg-base-100 dark:hover:bg-surfaceDark-2 transition-colors duration-150">
+                                <td class="px-6 py-4 font-mono text-base-700 dark:text-base-200 font-medium">{{ pedido.referencia }}</td>
+                                <td class="px-6 py-4">
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-base-100 dark:bg-surfaceDark-3 text-base-700 dark:text-base-300 uppercase">
+                                        {{ pedido.canal|default('web') }}
+                                    </span>
+                                </td>
+                                <td class="px-6 py-4 text-base-700 dark:text-base-200">{{ pedido.cliente.nombre }}</td>
+                                <td class="px-6 py-4 font-mono tabular-nums text-right font-medium text-base-700 dark:text-base-200">{{ pedido.total|number_format(2, ',', '.') }} €</td>
+                                <td class="px-6 py-4">
+                                    {% if pedido.estado == 'facturado' %}
+                                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-100 dark:bg-emerald-900/30 text-emerald-800 dark:text-emerald-200">
+                                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                            Facturado
+                                        </span>
+                                    {% elseif pedido.estado == 'pendiente' %}
+                                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-amber-200">
+                                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                            Pendiente
+                                        </span>
+                                    {% else %}
+                                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-200">
+                                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                                            {{ pedido.estado|capitalize }}
+                                        </span>
+                                    {% endif %}
+                                </td>
+                                <td class="px-6 py-4 text-xs text-base-500 dark:text-base-400 whitespace-nowrap">{{ pedido.fechaCreacion ? pedido.fechaCreacion|date('d/m/Y H:i') : '-' }}</td>
+                            </tr>
+                        {% else %}
+                            <tr>
+                                <td colspan="6" class="px-6 py-12 text-center text-base-500 dark:text-base-400">
+                                    No hay pedidos recientes.
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-[100] flex flex-col gap-2"></div>
+
+    <script>
+        const demoProductos = [
+            {% for p in productos %}
+                {% if p.stockActual > 0 %}
+                    { id: {{ p.id }}, sku: "{{ p.sku }}", nombre: "{{ p.nombre|e('js') }}", precio: {{ p.precioUnitario }}, stock: {{ p.stockActual }} },
+                {% endif %}
+            {% endfor %}
+        ];
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const bgClass = type === 'success' ? 'bg-emerald-50 dark:bg-emerald-900/90 text-emerald-800 dark:text-emerald-200 border-emerald-200 dark:border-emerald-800' : 'bg-red-50 dark:bg-red-900/90 text-red-800 dark:text-red-200 border-red-200 dark:border-red-800';
+            toast.className = `flex items-center gap-3 px-4 py-3 rounded-lg shadow-lg border text-sm font-medium transition-all duration-300 translate-y-2 opacity-0 ${bgClass}`;
+            toast.innerHTML = `<span>${message}</span>`;
+            container.appendChild(toast);
+            requestAnimationFrame(() => toast.classList.remove('translate-y-2', 'opacity-0'));
+            setTimeout(() => {
+                toast.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        async function simularCompraWebhook() {
+            if (demoProductos.length === 0) {
+                alert('No hay productos con stock disponible para simular compras.');
+                return;
+            }
+            const canales = ['web', 'amazon', 'miravia', 'pccomponentes'];
+            const canal = canales[Math.floor(Math.random() * canales.length)];
+            const producto = demoProductos[Math.floor(Math.random() * demoProductos.length)];
+            const ciudades = ['Madrid', 'Barcelona', 'Valencia', 'Sevilla', 'Zaragoza', 'Málaga', 'Bilbao'];
+            const ciudad = ciudades[Math.floor(Math.random() * ciudades.length)];
+
+            const payload = {
+                canal: canal,
+                referencia: 'PED-' + canal.toUpperCase().substring(0, 3) + '-' + new Date().getFullYear() + '-' + Math.floor(Math.random() * 9000 + 1000),
+                cliente: {
+                    nombre: 'Comprador ' + ciudad + ' (' + canal.toUpperCase() + ')',
+                    email: 'cliente.' + Math.floor(Math.random() * 90000 + 10000) + '@nexus-erp.es',
+                    telefono: '+34 6' + Math.floor(Math.random() * 90000000 + 10000000),
+                    nifCif: 'B' + Math.floor(Math.random() * 90000000 + 10000000)
+                },
+                items: [
+                    {
+                        productoId: producto.id,
+                        cantidad: 1
+                    }
+                ]
+            };
+
+            try {
+                const res = await fetch('/api/webhooks/marketplace', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    showToast(`⚡ Compra simulada en ${canal.toUpperCase()} (${data.data.referencia}) creada con éxito. Total: ${data.data.total} €`, 'success');
+                    setTimeout(() => location.reload(), 1200);
+                } else {
+                    showToast(data.message || 'Error al simular compra', 'error');
+                }
+            } catch (e) {
+                console.error(e);
+                showToast('Error de red al simular webhook', 'error');
+            }
+        }
+    </script>
+{% endblock %}

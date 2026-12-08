@@ -9,6 +9,10 @@
 /vendor/
 ###< symfony/framework-bundle ###
 
+###> claude-code ###
+.claude/settings.local.json
+###< claude-code ###
+
 ###> phpunit/phpunit ###
 /phpunit.xml
 /.phpunit.cache/
@@ -18,3 +22,5 @@
 /public/assets/
 /assets/vendor/
 ###< symfony/asset-mapper ###
+.DS_Store
+.mcp.json

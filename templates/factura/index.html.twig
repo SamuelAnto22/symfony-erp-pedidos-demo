@@ -1,0 +1,130 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Facturación — Mini-ERP{% endblock %}
+
+{% block page_header %}
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <h1 class="font-display text-2xl font-semibold text-base-700 dark:text-base-200">Gestión de Facturas</h1>
+            <p class="text-sm text-base-500 dark:text-base-400 mt-0.5">Control de emisión correlativa, base imponible, IVA y estado de cobro.</p>
+        </div>
+        <div class="flex items-center gap-3">
+            <div class="bg-surface-1 dark:bg-surfaceDark-1 px-4 py-2 rounded-xl border border-base-200 dark:border-base-700 text-right">
+                <span class="block text-[10px] uppercase text-base-400">Pendiente de Cobro</span>
+                <span class="font-mono text-sm font-semibold text-amber-600 dark:text-amber-400">{{ totalPendiente|number_format(2, ',', '.') }} €</span>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block body %}
+    <div class="space-y-6">
+        <!-- Filters Toolbar -->
+        <div class="bg-surface-1 dark:bg-surfaceDark-1 p-4 rounded-xl border border-base-200 dark:border-base-700 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
+            <form method="get" action="{{ path('app_facturas') }}" class="w-full sm:w-96 flex items-center gap-2">
+                <div class="relative flex-1">
+                    <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-base-400">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                    </span>
+                    <input type="text" name="q" value="{{ currentQ }}" placeholder="Buscar por nº factura, cliente o pedido..." class="w-full pl-9 pr-3 py-2 text-sm bg-surface-1 dark:bg-surfaceDark-1 border border-base-300 dark:border-base-600 rounded-lg text-base-700 dark:text-base-200 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+                <button type="submit" class="px-4 py-2 text-sm font-medium text-white bg-brand-600 hover:bg-brand-700 rounded-lg transition-colors">Buscar</button>
+            </form>
+
+            <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
+                <a href="{{ path('app_facturas') }}" class="px-3 py-1.5 text-xs font-medium rounded-lg border {{ not currentEstadoPago ? 'bg-brand-50 border-brand-300 text-brand-600 dark:bg-brand-900/30 dark:border-brand-700 dark:text-brand-300' : 'border-base-300 dark:border-base-600 text-base-600 dark:text-base-400 hover:bg-base-100 dark:hover:bg-surfaceDark-2' }}">
+                    Todas
+                </a>
+                <a href="{{ path('app_facturas', {estadoPago: 'pendiente'}) }}" class="px-3 py-1.5 text-xs font-medium rounded-lg border {{ currentEstadoPago == 'pendiente' ? 'bg-amber-50 border-amber-300 text-amber-700 dark:bg-amber-900/30 dark:border-amber-700 dark:text-amber-300' : 'border-base-300 dark:border-base-600 text-base-600 dark:text-base-400 hover:bg-base-100 dark:hover:bg-surfaceDark-2' }}">
+                    Pendientes
+                </a>
+                <a href="{{ path('app_facturas', {estadoPago: 'pagado'}) }}" class="px-3 py-1.5 text-xs font-medium rounded-lg border {{ currentEstadoPago == 'pagado' ? 'bg-emerald-50 border-emerald-300 text-emerald-700 dark:bg-emerald-900/30 dark:border-emerald-700 dark:text-emerald-300' : 'border-base-300 dark:border-base-600 text-base-600 dark:text-base-400 hover:bg-base-100 dark:hover:bg-surfaceDark-2' }}">
+                    Pagadas
+                </a>
+            </div>
+        </div>
+
+        <!-- Facturas Table -->
+        <div class="bg-surface-1 dark:bg-surfaceDark-1 rounded-xl border border-base-200 dark:border-base-700 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm" role="grid">
+                    <thead class="bg-base-100 dark:bg-surfaceDark-2 border-b border-base-200 dark:border-base-700">
+                        <tr>
+                            <th scope="col" class="px-6 py-3 text-left font-medium text-base-500 dark:text-base-400 uppercase tracking-wider text-xs">Nº Factura</th>
+                            <th scope="col" class="px-6 py-3 text-left font-medium text-base-500 dark:text-base-400 uppercase tracking-wider text-xs">Pedido</th>
+                            <th scope="col" class="px-6 py-3 text-left font-medium text-base-500 dark:text-base-400 uppercase tracking-wider text-xs">Cliente</th>
+                            <th scope="col" class="px-6 py-3 text-right font-medium text-base-500 dark:text-base-400 uppercase tracking-wider text-xs">Base Imponible</th>
+                            <th scope="col" class="px-6 py-3 text-right font-medium text-base-500 dark:text-base-400 uppercase tracking-wider text-xs">IVA (21%)</th>
+                            <th scope="col" class="px-6 py-3 text-right font-medium text-base-500 dark:text-base-400 uppercase tracking-wider text-xs">Total</th>
+                            <th scope="col" class="px-6 py-3 text-left font-medium text-base-500 dark:text-base-400 uppercase tracking-wider text-xs">Estado Pago</th>
+                            <th scope="col" class="px-6 py-3 text-right font-medium text-base-500 dark:text-base-400 uppercase tracking-wider text-xs">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-base-200 dark:divide-base-700">
+                        {% for factura in facturas %}
+                            <tr class="bg-surface-1 dark:bg-surfaceDark-1 hover:bg-base-100 dark:hover:bg-surfaceDark-2 transition-colors duration-150">
+                                <td class="px-6 py-4 font-mono text-base-700 dark:text-base-200 font-semibold">{{ factura.numero }}</td>
+                                <td class="px-6 py-4 font-mono text-xs text-base-500">{{ factura.pedido ? factura.pedido.referencia : '-' }}</td>
+                                <td class="px-6 py-4 text-base-700 dark:text-base-200">{{ factura.pedido and factura.pedido.cliente ? factura.pedido.cliente.nombre : 'Cliente General' }}</td>
+                                <td class="px-6 py-4 font-mono tabular-nums text-right text-base-600 dark:text-base-400">{{ factura.baseImponible|number_format(2, ',', '.') }} €</td>
+                                <td class="px-6 py-4 font-mono tabular-nums text-right text-base-600 dark:text-base-400">{{ factura.iva|number_format(2, ',', '.') }} €</td>
+                                <td class="px-6 py-4 font-mono tabular-nums text-right font-semibold text-base-700 dark:text-base-200">{{ factura.total|number_format(2, ',', '.') }} €</td>
+                                <td class="px-6 py-4">
+                                    {% if factura.estadoPago == 'pagado' %}
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-200">
+                                            Pagada
+                                        </span>
+                                    {% elseif factura.estadoPago == 'pendiente' %}
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-200">
+                                            Pendiente
+                                        </span>
+                                    {% else %}
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-200">
+                                            {{ factura.estadoPago|capitalize }}
+                                        </span>
+                                    {% endif %}
+                                </td>
+                                <td class="px-6 py-4 text-right">
+                                    <div class="inline-flex items-center gap-2 justify-end">
+                                        {% if factura.estadoPago == 'pendiente' %}
+                                            <button onclick="marcarPagada({{ factura.id }})" class="px-2.5 py-1 rounded text-xs font-medium bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300 hover:bg-emerald-100">
+                                                Pagar
+                                            </button>
+                                        {% endif %}
+                                        <a href="{{ path('app_factura_imprimir', {id: factura.id}) }}" target="_blank" class="px-2.5 py-1 rounded text-xs font-medium bg-base-100 text-base-700 dark:bg-surfaceDark-2 dark:text-base-300 hover:bg-base-200" title="Imprimir / Vista Previa">
+                                            Imprimir
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% else %}
+                            <tr>
+                                <td colspan="8" class="px-6 py-12 text-center text-base-500 dark:text-base-400">
+                                    No hay facturas emitidas.
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function marcarPagada(facturaId) {
+            if (!confirm('¿Marcar esta factura como pagada?')) return;
+            try {
+                const res = await fetch(`/api/facturas/${facturaId}/pagar`, { method: 'POST' });
+                const data = await res.json();
+                if (data.success) {
+                    window.location.reload();
+                } else {
+                    alert('Error: ' + data.message);
+                }
+            } catch (err) {
+                console.error(err);
+                alert('Error de red al actualizar estado de la factura.');
+            }
+        }
+    </script>
+{% endblock %}

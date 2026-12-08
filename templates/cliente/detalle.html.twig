@@ -1,0 +1,69 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Detalle de Cliente — Mini-ERP{% endblock %}
+
+{% block page_header %}
+    <div class="flex items-center justify-between gap-4">
+        <div>
+            <div class="flex items-center gap-2 mb-1">
+                <a href="{{ path('app_clientes') }}" class="text-xs font-medium text-brand-600 hover:underline">&larr; Volver a Clientes</a>
+            </div>
+            <h1 class="font-display text-2xl font-semibold text-base-700 dark:text-base-200">{{ cliente.nombre }}</h1>
+            <p class="text-sm text-base-500 dark:text-base-400 font-mono">{{ cliente.email }}</p>
+        </div>
+        <div class="text-right bg-surface-1 dark:bg-surfaceDark-1 px-4 py-3 rounded-xl border border-base-200 dark:border-base-700">
+            <span class="block text-xs uppercase tracking-wider text-base-400">Total Facturado</span>
+            <span class="font-mono text-xl font-semibold text-base-700 dark:text-base-200">{{ totalFacturado|number_format(2, ',', '.') }} €</span>
+        </div>
+    </div>
+{% endblock %}
+
+{% block body %}
+    <div class="space-y-6">
+        <div class="bg-surface-1 dark:bg-surfaceDark-1 rounded-xl border border-base-200 dark:border-base-700 shadow-sm overflow-hidden">
+            <div class="px-6 py-4 border-b border-base-200 dark:border-base-700">
+                <h2 class="font-display text-lg font-semibold text-base-700 dark:text-base-200">Historial de Pedidos del Cliente</h2>
+                <p class="text-xs text-base-500">Todos los pedidos asociados a esta cuenta comercial.</p>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm" role="grid">
+                    <thead class="bg-base-100 dark:bg-surfaceDark-2 border-b border-base-200 dark:border-base-700">
+                        <tr>
+                            <th scope="col" class="px-6 py-3 text-left font-medium text-base-500 uppercase tracking-wider text-xs">Referencia</th>
+                            <th scope="col" class="px-6 py-3 text-left font-medium text-base-500 uppercase tracking-wider text-xs">Canal</th>
+                            <th scope="col" class="px-6 py-3 text-right font-medium text-base-500 uppercase tracking-wider text-xs">Total</th>
+                            <th scope="col" class="px-6 py-3 text-left font-medium text-base-500 uppercase tracking-wider text-xs">Estado</th>
+                            <th scope="col" class="px-6 py-3 text-left font-medium text-base-500 uppercase tracking-wider text-xs">Fecha</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-base-200 dark:divide-base-700">
+                        {% for pedido in cliente.pedidos %}
+                            <tr class="bg-surface-1 dark:bg-surfaceDark-1 hover:bg-base-100 dark:hover:bg-surfaceDark-2 transition-colors">
+                                <td class="px-6 py-4 font-mono font-medium text-base-700 dark:text-base-200">{{ pedido.referencia }}</td>
+                                <td class="px-6 py-4 uppercase text-xs text-base-600 dark:text-base-400">{{ pedido.canal|default('web') }}</td>
+                                <td class="px-6 py-4 font-mono tabular-nums text-right font-medium text-base-700 dark:text-base-200">{{ pedido.total|number_format(2, ',', '.') }} €</td>
+                                <td class="px-6 py-4">
+                                    {% if pedido.estado == 'facturado' %}
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-200">Facturado</span>
+                                    {% elseif pedido.estado == 'pendiente' %}
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-200">Pendiente</span>
+                                    {% else %}
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-200">{{ pedido.estado|capitalize }}</span>
+                                    {% endif %}
+                                </td>
+                                <td class="px-6 py-4 text-xs text-base-500">{{ pedido.fechaCreacion ? pedido.fechaCreacion|date('d/m/Y H:i') : '-' }}</td>
+                            </tr>
+                        {% else %}
+                            <tr>
+                                <td colspan="5" class="px-6 py-12 text-center text-base-500">
+                                    Este cliente no tiene pedidos registrados.
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+{% endblock %}

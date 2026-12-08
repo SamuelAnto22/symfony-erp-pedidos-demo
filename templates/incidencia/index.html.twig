@@ -1,0 +1,342 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Postventa e Incidencias — Mini-ERP{% endblock %}
+
+{% block page_header %}
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <h1 class="font-display text-2xl font-semibold text-base-700 dark:text-base-200">Postventa e Incidencias</h1>
+            <p class="text-sm text-base-500 mt-1">Gestión de roturas, devoluciones y reembolsos de pedidos e-commerce</p>
+        </div>
+        <div class="flex items-center gap-3">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-200">
+                <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+                Abiertas: {{ totalAbiertas }}
+            </span>
+            <button type="button" onclick="openIncidenciaModal()" class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-brand-600 hover:bg-brand-700 rounded-lg shadow-sm transition-colors">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                <span>+ Nueva Incidencia</span>
+            </button>
+        </div>
+    </div>
+{% endblock %}
+
+{% block body %}
+    <div class="space-y-6">
+        <!-- Filters & Search Toolbar -->
+        <div class="bg-surface-1 dark:bg-surfaceDark-1 p-4 rounded-xl border border-base-200 dark:border-base-700 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
+            <form method="get" action="{{ path('app_incidencias') }}" class="w-full sm:w-auto flex flex-wrap items-center gap-3">
+                <div class="relative flex-1 sm:w-80">
+                    <span class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-base-400">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                    </span>
+                    <input type="text" name="q" value="{{ currentQ }}" placeholder="Buscar por pedido, cliente u observaciones..." class="w-full pl-9 pr-3 py-2 text-sm bg-surface-1 dark:bg-surfaceDark-1 border border-base-300 dark:border-base-600 rounded-lg text-base-700 dark:text-base-200 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+
+                <select name="estado" onchange="this.form.submit()" class="px-3 py-2 text-sm bg-surface-1 dark:bg-surfaceDark-1 border border-base-300 dark:border-base-600 rounded-lg text-base-700 dark:text-base-200 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    <option value="">Todos los estados</option>
+                    <option value="abierta" {{ currentEstado == 'abierta' ? 'selected' : '' }}>Abierta</option>
+                    <option value="en_gestion" {{ currentEstado == 'en_gestion' ? 'selected' : '' }}>En Gestión</option>
+                    <option value="resuelta" {{ currentEstado == 'resuelta' ? 'selected' : '' }}>Resuelta</option>
+                </select>
+
+                {% if currentQ or currentEstado %}
+                    <a href="{{ path('app_incidencias') }}" class="text-xs text-brand-600 dark:text-brand-400 hover:underline">Limpiar filtros</a>
+                {% endif %}
+            </form>
+        </div>
+
+        <!-- View Switcher Toolbar -->
+        <div class="flex items-center justify-between">
+            <div class="text-xs font-medium text-base-500 dark:text-base-400">
+                Mostrando {{ incidencias|length }} incidencias y reclamaciones
+            </div>
+            <div class="flex items-center gap-1 bg-surface-1 dark:bg-surfaceDark-1 p-1 rounded-lg border border-base-200 dark:border-base-700 shadow-sm">
+                <button type="button" id="btn-view-lista" onclick="setIncidenciasView('lista')" class="px-3 py-1.5 text-xs font-medium rounded-md transition-colors">Vista Lista</button>
+                <button type="button" id="btn-view-kanban" onclick="setIncidenciasView('kanban')" class="px-3 py-1.5 text-xs font-medium rounded-md transition-colors">Vista Kanban</button>
+            </div>
+        </div>
+
+        <!-- Table Card (Container Lista) -->
+        <div id="container-lista" class="bg-surface-1 dark:bg-surfaceDark-1 rounded-xl border border-base-200 dark:border-base-700 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm" role="grid">
+                    <thead class="bg-base-100 dark:bg-surfaceDark-2 border-b border-base-200 dark:border-base-700">
+                        <tr>
+                            <th scope="col" class="px-4 py-3 text-left font-medium text-base-500 dark:text-base-400 uppercase tracking-wider text-xs">ID / Fecha</th>
+                            <th scope="col" class="px-4 py-3 text-left font-medium text-base-500 dark:text-base-400 uppercase tracking-wider text-xs">Pedido / Cliente</th>
+                            <th scope="col" class="px-4 py-3 text-left font-medium text-base-500 dark:text-base-400 uppercase tracking-wider text-xs">Tipo</th>
+                            <th scope="col" class="px-4 py-3 text-left font-medium text-base-500 dark:text-base-400 uppercase tracking-wider text-xs">Estado</th>
+                            <th scope="col" class="px-4 py-3 text-right font-medium text-base-500 dark:text-base-400 uppercase tracking-wider text-xs">Reembolso</th>
+                            <th scope="col" class="px-4 py-3 text-right font-medium text-base-500 dark:text-base-400 uppercase tracking-wider text-xs">Acciones / Gestión</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-base-200 dark:divide-base-700">
+                        {% for incidencia in incidencias %}
+                            <tr class="bg-surface-1 dark:bg-surfaceDark-1 hover:bg-base-100 dark:hover:bg-surfaceDark-2 transition-colors duration-150">
+                                <td class="px-4 py-3 font-mono text-xs text-base-700 dark:text-base-200">
+                                    #{{ incidencia.id }}
+                                    <div class="text-[11px] text-base-400 font-sans mt-0.5">{{ incidencia.fechaCreacion ? incidencia.fechaCreacion|date('d/m/Y H:i') : '-' }}</div>
+                                </td>
+                                <td class="px-4 py-3">
+                                    <div class="font-medium font-mono text-base-700 dark:text-base-200">{{ incidencia.pedido ? incidencia.pedido.referencia : 'N/A' }}</div>
+                                    <div class="text-xs text-base-500 mt-0.5">{{ incidencia.pedido and incidencia.pedido.cliente ? incidencia.pedido.cliente.nombre : 'Cliente general' }}</div>
+                                    {% if incidencia.observaciones %}
+                                        <div class="text-xs text-base-400 italic mt-1 max-w-xs truncate" title="{{ incidencia.observaciones }}">{{ incidencia.observaciones }}</div>
+                                    {% endif %}
+                                </td>
+                                <td class="px-4 py-3">
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-base-100 dark:bg-surfaceDark-2 text-base-700 dark:text-base-300">
+                                        {{ incidencia.tipo|replace({'_': ' '})|title }}
+                                    </span>
+                                </td>
+                                <td class="px-4 py-3">
+                                    {% set badgeColors = {
+                                        'abierta': 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-200',
+                                        'en_gestion': 'bg-indigo-100 text-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-200',
+                                        'resuelta': 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-200'
+                                    } %}
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium {{ badgeColors[incidencia.estado] ?? 'bg-base-100 text-base-800' }}">
+                                        {{ incidencia.estado|replace({'_': ' '})|title }}
+                                    </span>
+                                </td>
+                                <td class="px-4 py-3 text-right font-mono tabular-nums text-base-700 dark:text-base-200">
+                                    {{ incidencia.importeReembolso ? incidencia.importeReembolso|number_format(2, ',', '.') ~ ' €' : '-' }}
+                                </td>
+                                <td class="px-4 py-3 text-right">
+                                    <div class="flex items-center justify-end gap-2">
+                                        {% if incidencia.estado == 'abierta' %}
+                                            <button type="button" onclick="cambiarEstadoIncidencia({{ incidencia.id }}, 'en_gestion')" class="px-2.5 py-1 text-xs font-medium text-indigo-700 bg-indigo-50 dark:bg-indigo-950 dark:text-indigo-300 rounded hover:bg-indigo-100 transition-colors">En gestión</button>
+                                            <button type="button" onclick="cambiarEstadoIncidencia({{ incidencia.id }}, 'resuelta', true)" class="px-2.5 py-1 text-xs font-medium text-emerald-700 bg-emerald-50 dark:bg-emerald-950 dark:text-emerald-300 rounded hover:bg-emerald-100 transition-colors" title="Resolver y reponer stock">Resolver (+Stock)</button>
+                                        {% elseif incidencia.estado == 'en_gestion' %}
+                                            <button type="button" onclick="cambiarEstadoIncidencia({{ incidencia.id }}, 'resuelta', true)" class="px-2.5 py-1 text-xs font-medium text-emerald-700 bg-emerald-50 dark:bg-emerald-950 dark:text-emerald-300 rounded hover:bg-emerald-100 transition-colors" title="Resolver y reponer stock">Resolver (+Stock)</button>
+                                        {% else %}
+                                            <span class="text-xs text-base-400 font-medium">Resuelta</span>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                        {% else %}
+                            <tr>
+                                <td colspan="6" class="px-4 py-12 text-center">
+                                    <div class="flex flex-col items-center gap-3 text-base-500 dark:text-base-400">
+                                        <svg class="w-12 h-12 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                                        <p class="text-sm">No hay incidencias ni devoluciones registradas</p>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Container Kanban -->
+        <div id="container-kanban" class="hidden grid grid-cols-1 md:grid-cols-3 gap-6">
+            {% set colsInc = [
+                {key: 'abierta', label: 'Abierta', bg: 'bg-amber-50 dark:bg-amber-950/30'},
+                {key: 'en_gestion', label: 'En Gestión', bg: 'bg-indigo-50 dark:bg-indigo-950/30'},
+                {key: 'resuelta', label: 'Resuelta', bg: 'bg-emerald-50 dark:bg-emerald-950/30'}
+            ] %}
+
+            {% for col in colsInc %}
+                <div class="bg-surface-1 dark:bg-surfaceDark-1 rounded-xl border border-base-200 dark:border-base-700 shadow-sm flex flex-col">
+                    <div class="p-3.5 border-b border-base-200 dark:border-base-700 {{ col.bg }} flex items-center justify-between">
+                        <h3 class="text-xs font-semibold uppercase tracking-wider text-base-700 dark:text-base-200">{{ col.label }}</h3>
+                        {% set count = incidencias|filter(i => i.estado == col.key)|length %}
+                        <span class="px-2 py-0.5 rounded-full text-xs font-mono font-bold bg-surface-1 dark:bg-surfaceDark-1 text-base-700 dark:text-base-200 shadow-xs">{{ count }}</span>
+                    </div>
+                    <div class="p-3 space-y-3 flex-1 overflow-y-auto max-h-[650px]">
+                        {% for incidencia in incidencias|filter(i => i.estado == col.key) %}
+                            <div class="bg-surface-2 dark:bg-surfaceDark-2 p-3.5 rounded-lg border border-base-200 dark:border-base-700 shadow-xs space-y-2.5">
+                                <div class="flex items-center justify-between">
+                                    <span class="font-mono text-xs font-semibold text-base-700 dark:text-base-200">#{{ incidencia.id }}</span>
+                                    <span class="px-2 py-0.5 rounded text-[10px] font-medium bg-base-100 dark:bg-surfaceDark-1 text-base-600 dark:text-base-300">{{ incidencia.tipo|replace({'_': ' '})|title }}</span>
+                                </div>
+                                <div>
+                                    <p class="font-mono text-xs font-medium text-brand-600 dark:text-brand-400">{{ incidencia.pedido ? incidencia.pedido.referencia : 'N/A' }}</p>
+                                    <p class="text-xs text-base-600 dark:text-base-300 mt-0.5 truncate">{{ incidencia.pedido and incidencia.pedido.cliente ? incidencia.pedido.cliente.nombre : 'Cliente general' }}</p>
+                                    {% if incidencia.observaciones %}
+                                        <p class="text-xs text-base-400 italic mt-1 line-clamp-2">"{{ incidencia.observaciones }}"</p>
+                                    {% endif %}
+                                </div>
+                                <div class="flex items-center justify-between pt-2 border-t border-base-200 dark:border-base-700 text-[11px]">
+                                    <span class="font-mono text-base-700 dark:text-base-200">{{ incidencia.importeReembolso ? incidencia.importeReembolso|number_format(2, ',', '.') ~ ' €' : '-' }}</span>
+                                    <div class="flex items-center gap-1">
+                                        {% if col.key == 'abierta' %}
+                                            <button type="button" onclick="cambiarEstadoIncidencia({{ incidencia.id }}, 'en_gestion')" class="px-2 py-1 bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300 rounded font-medium hover:bg-indigo-200">Gestionar</button>
+                                            <button type="button" onclick="cambiarEstadoIncidencia({{ incidencia.id }}, 'resuelta', true)" class="px-2 py-1 bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300 rounded font-medium hover:bg-emerald-200" title="Resolver y reponer stock">Resolver (+S)</button>
+                                        {% elseif col.key == 'en_gestion' %}
+                                            <button type="button" onclick="cambiarEstadoIncidencia({{ incidencia.id }}, 'resuelta', true)" class="px-2 py-1 bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300 rounded font-medium hover:bg-emerald-200" title="Resolver y reponer stock">Resolver (+S)</button>
+                                        {% else %}
+                                            <span class="text-emerald-600 dark:text-emerald-400 font-medium">Resuelta</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        {% else %}
+                            <div class="py-8 text-center text-xs text-base-400 italic">Sin incidencias en este estado</div>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Modal Nueva Incidencia -->
+    <div id="incidenciaModal" class="fixed inset-0 z-50 hidden overflow-y-auto" role="dialog" aria-modal="true">
+        <div class="fixed inset-0 bg-base-900/50 backdrop-blur-sm transition-opacity" onclick="closeIncidenciaModal()"></div>
+        <div class="relative min-h-screen flex items-center justify-center p-4">
+            <div class="relative w-full max-w-lg bg-surface-1 dark:bg-surfaceDark-1 rounded-xl shadow-xl ring-1 ring-base-200 dark:ring-base-700 p-6 space-y-4">
+                <div class="flex items-center justify-between border-b border-base-200 dark:border-base-700 pb-3">
+                    <h3 class="text-lg font-semibold text-base-700 dark:text-base-200">Registrar Nueva Incidencia / Devolución</h3>
+                    <button type="button" onclick="closeIncidenciaModal()" class="text-base-400 hover:text-base-600 dark:hover:text-base-200">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                    </button>
+                </div>
+                <form id="incidenciaForm" onsubmit="submitIncidenciaForm(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-medium text-base-600 dark:text-base-400 mb-1">Pedido Asociado *</label>
+                        <select id="incidenciaPedidoId" name="pedidoId" required class="w-full px-3 py-2 text-sm bg-surface-1 dark:bg-surfaceDark-1 border border-base-300 dark:border-base-600 rounded-lg text-base-700 dark:text-base-200 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                            <option value="">Selecciona un pedido...</option>
+                            {% for p in pedidos %}
+                                <option value="{{ p.id }}">{{ p.referencia }} — Cliente: {{ p.cliente ? p.cliente.nombre : 'N/A' }} ({{ p.total }} €)</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-medium text-base-600 dark:text-base-400 mb-1">Tipo de Incidencia *</label>
+                            <select id="incidenciaTipo" name="tipo" required class="w-full px-3 py-2 text-sm bg-surface-1 dark:bg-surfaceDark-1 border border-base-300 dark:border-base-600 rounded-lg text-base-700 dark:text-base-200 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                                <option value="rotura_transporte">Rotura Transporte</option>
+                                <option value="pieza_faltante">Pieza Faltante</option>
+                                <option value="devolucion">Devolución Cliente</option>
+                                <option value="reembolso">Reembolso Económico</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-base-600 dark:text-base-400 mb-1">Importe Reembolso (€)</label>
+                            <input type="number" step="0.01" min="0" id="incidenciaImporte" name="importeReembolso" class="w-full px-3 py-2 text-sm bg-surface-1 dark:bg-surfaceDark-1 border border-base-300 dark:border-base-600 rounded-lg font-mono text-base-700 dark:text-base-200 focus:outline-none focus:ring-2 focus:ring-brand-500" placeholder="0.00">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-base-600 dark:text-base-400 mb-1">Observaciones / Descripción *</label>
+                        <textarea id="incidenciaObservaciones" name="observaciones" rows="3" required class="w-full px-3 py-2 text-sm bg-surface-1 dark:bg-surfaceDark-1 border border-base-300 dark:border-base-600 rounded-lg text-base-700 dark:text-base-200 focus:outline-none focus:ring-2 focus:ring-brand-500" placeholder="Detalla los daños, piezas o motivo de devolución..."></textarea>
+                    </div>
+                    <div class="flex justify-end gap-3 pt-4 border-t border-base-200 dark:border-base-700">
+                        <button type="button" onclick="closeIncidenciaModal()" class="px-4 py-2 text-sm font-medium text-base-700 dark:text-base-200 bg-base-100 dark:bg-surfaceDark-2 hover:bg-base-200 rounded-lg transition-colors">Cancelar</button>
+                        <button type="submit" class="px-4 py-2 text-sm font-medium text-white bg-brand-600 hover:bg-brand-700 rounded-lg transition-colors">Registrar incidencia</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-[100] flex flex-col gap-2"></div>
+
+    <script>
+        function openIncidenciaModal() {
+            document.getElementById('incidenciaModal').classList.remove('hidden');
+        }
+
+        function closeIncidenciaModal() {
+            document.getElementById('incidenciaModal').classList.add('hidden');
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const bgClass = type === 'success' ? 'bg-emerald-50 dark:bg-emerald-900/90 text-emerald-800 dark:text-emerald-200 border-emerald-200 dark:border-emerald-800' : 'bg-red-50 dark:bg-red-900/90 text-red-800 dark:text-red-200 border-red-200 dark:border-red-800';
+            toast.className = `flex items-center gap-3 px-4 py-3 rounded-lg shadow-lg border text-sm font-medium transition-all duration-300 translate-y-2 opacity-0 ${bgClass}`;
+            toast.innerHTML = `<span>${message}</span>`;
+            container.appendChild(toast);
+            requestAnimationFrame(() => toast.classList.remove('translate-y-2', 'opacity-0'));
+            setTimeout(() => {
+                toast.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        async function submitIncidenciaForm(event) {
+            event.preventDefault();
+            const payload = {
+                pedidoId: parseInt(document.getElementById('incidenciaPedidoId').value),
+                tipo: document.getElementById('incidenciaTipo').value,
+                importeReembolso: document.getElementById('incidenciaImporte').value,
+                observaciones: document.getElementById('incidenciaObservaciones').value,
+            };
+
+            try {
+                const res = await fetch('/incidencias/nueva', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    showToast('Incidencia registrada correctamente', 'success');
+                    closeIncidenciaModal();
+                    setTimeout(() => location.reload(), 1000);
+                } else {
+                    showToast(data.message || 'Error al registrar incidencia', 'error');
+                }
+            } catch (err) {
+                console.error(err);
+                showToast('Error de red al registrar incidencia', 'error');
+            }
+        }
+
+        async function cambiarEstadoIncidencia(id, estado, reponerStock = false) {
+            if (reponerStock && !confirm('¿Desea resolver la incidencia y reponer automáticamente el stock de los productos del pedido en almacén?')) return;
+            try {
+                const res = await fetch(`/incidencias/${id}/estado`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ estado: estado, reponerStock: reponerStock })
+                });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    showToast(data.message || 'Estado actualizado', 'success');
+                    setTimeout(() => location.reload(), 1000);
+                } else {
+                    showToast(data.message || 'Error al actualizar estado', 'error');
+                }
+            } catch (err) {
+                console.error(err);
+                showToast('Error de red', 'error');
+            }
+        }
+
+        function getIncidenciasView() {
+            return localStorage.getItem('miroytengo_incidencias_view') || 'lista';
+        }
+
+        function setIncidenciasView(view) {
+            localStorage.setItem('miroytengo_incidencias_view', view);
+            renderIncidenciasView();
+        }
+
+        function renderIncidenciasView() {
+            const view = getIncidenciasView();
+            const listaEl = document.getElementById('container-lista');
+            const kanbanEl = document.getElementById('container-kanban');
+            const btnLista = document.getElementById('btn-view-lista');
+            const btnKanban = document.getElementById('btn-view-kanban');
+
+            if (view === 'kanban') {
+                if (listaEl) listaEl.classList.add('hidden');
+                if (kanbanEl) kanbanEl.classList.remove('hidden');
+                if (btnKanban) btnKanban.className = 'px-3 py-1.5 text-xs font-medium rounded-md bg-surface-1 dark:bg-surfaceDark-1 text-brand-600 dark:text-brand-400 shadow-sm';
+                if (btnLista) btnLista.className = 'px-3 py-1.5 text-xs font-medium rounded-md text-base-500 hover:text-base-700 dark:hover:text-base-300';
+            } else {
+                if (kanbanEl) kanbanEl.classList.add('hidden');
+                if (listaEl) listaEl.classList.remove('hidden');
+                if (btnLista) btnLista.className = 'px-3 py-1.5 text-xs font-medium rounded-md bg-surface-1 dark:bg-surfaceDark-1 text-brand-600 dark:text-brand-400 shadow-sm';
+                if (btnKanban) btnKanban.className = 'px-3 py-1.5 text-xs font-medium rounded-md text-base-500 hover:text-base-700 dark:hover:text-base-300';
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', renderIncidenciasView);
+    </script>
+{% endblock %}
