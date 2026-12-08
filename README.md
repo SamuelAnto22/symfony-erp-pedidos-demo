@@ -9,7 +9,7 @@ Sistema **Mini-ERP** de gestión operativa integral diseñado para simular el fl
 
 ---
 
-## 🚀 Funcionalidades Avanzadas (Bloque V3 Completo)
+##  Funcionalidades Avanzadas (Bloque V3 Completo)
 - **Control de Acceso (RBAC)**: Roles diferenciados (`ROLE_ADMIN`, `ROLE_ALMACEN`, `ROLE_POSTVENTA`) con conmutador rápido de perfil en la barra superior.
 - **Modo Oscuro (Dark Mode)**: Soporte completo para modo claro y oscuro con persistencia y diseño refinado estilo Linear.
 - **Búsqueda en Vivo (Live Search)**: Búsqueda instantánea con *debounce* de 300ms en la barra de navegación principal.
